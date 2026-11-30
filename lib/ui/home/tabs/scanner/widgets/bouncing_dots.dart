@@ -37,7 +37,7 @@ class _BouncingDotsState extends State<BouncingDots>
         );
         return AnimatedBuilder(
           animation: anim,
-          builder: (_, __) {
+          builder: (context, child) {
             final t = math.sin(anim.value * math.pi); // 0 -> 1 -> 0
             return Transform.translate(
               offset: Offset(0, -widget.size * 0.8 * t),

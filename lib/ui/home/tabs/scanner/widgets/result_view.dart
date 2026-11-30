@@ -83,7 +83,11 @@ class ResultView extends StatelessWidget {
             // SizedBox(height: 8, width: 8, child: Placeholder()),
             const SizedBox(height: 16),
             ElevatedButton(
-              onPressed: () => Navigator.pushNamed(context, RouteName.chatbot),
+              onPressed: () => Navigator.pushNamed(
+                context,
+                RouteName.info,
+                arguments: {'id': top.id, 'score': top.score},
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Color(0xffd4af37),
                 foregroundColor: Colors.black,
@@ -99,7 +103,7 @@ class ResultView extends StatelessWidget {
                     color: Colors.black,
                   ),
                   const SizedBox(width: 8),
-                  Text('Ask Your AI Agent'),
+                  Text('View artifact information'),
                 ],
               ),
             ),

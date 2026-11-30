@@ -1,5 +1,5 @@
 // cubit/coach_state.dart
-import 'package:pharoh_lense/ui/home/tabs/scanner/model/message_mode;.dart';
+import 'package:pharoh_lense/ui/home/tabs/scanner/model/message_mode.dart';
 
 class CoachState {
   const CoachState({this.messages = const [], this.isSending = false});

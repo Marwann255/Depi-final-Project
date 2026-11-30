@@ -1,15 +1,63 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:pharoh_lense/core/router/route_name.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
   static const _gold = Color(0xFFD2A927);
+  Future<void>? _googleSignInInit;
+  bool _isSigningIn = false;
 
   void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
   }
+
+  Future<void> _signInWithGoogle() async {
+    if (_isSigningIn) return;
+    setState(() => _isSigningIn = true);
+    try {
+      await (_googleSignInInit ??= GoogleSignIn.instance.initialize());
+      final googleUser = await GoogleSignIn.instance.authenticate();
+      final googleAuth = googleUser.authentication;
+      final idToken = googleAuth.idToken;
+      if (idToken == null) {
+        throw FirebaseAuthException(
+          code: 'missing-google-id-token',
+          message: 'Google did not return an ID token. Check OAuth setup.',
+        );
+      }
+
+        final credential = GoogleAuthProvider.credential(idToken: idToken);
+        await FirebaseAuth.instance.signInWithCredential(credential);
+        if (!mounted) return;
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          RouteName.scanner,
+          (route) => false,
+        );
+      } on GoogleSignInException catch (error) {
+        if (error.code != GoogleSignInExceptionCode.canceled && mounted) {
+          _showMessage(context, 'Google sign-in failed: ${error.description ?? error.code.name}');
+        }
+      } on FirebaseAuthException catch (error) {
+        if (mounted) {
+          _showMessage(context, error.message ?? 'Firebase sign-in failed.');
+        }
+      } catch (error) {
+        if (mounted) _showMessage(context, 'Could not sign in with Google: $error');
+      } finally {
+        if (mounted) setState(() => _isSigningIn = false);
+      }
+    }
 
   @override
   Widget build(BuildContext context) {
@@ -50,10 +98,7 @@ class LoginScreen extends StatelessWidget {
                         width: double.infinity,
                         height: 56,
                         child: ElevatedButton(
-                          onPressed: () => _showMessage(
-                            context,
-                            'Google sign-in is not configured yet.',
-                          ),
+                          onPressed: _isSigningIn ? null : _signInWithGoogle,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFF1EBDD),
                             foregroundColor: Colors.black,
@@ -65,11 +110,18 @@ class LoginScreen extends StatelessWidget {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Image.asset(
-                                'assets/img/Google.png',
-                                width: 25,
-                                height: 25,
-                              ),
+                              if (_isSigningIn)
+                                const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              else
+                                Image.asset(
+                                  'assets/img/Google.png',
+                                  width: 25,
+                                  height: 25,
+                                ),
                               const SizedBox(width: 10),
                               const Text(
                                 'Continue with google',
@@ -87,9 +139,9 @@ class LoginScreen extends StatelessWidget {
                         width: double.infinity,
                         height: 56,
                         child: ElevatedButton(
-                          onPressed: () => _showMessage(
+                          onPressed: () => Navigator.pushReplacementNamed(
                             context,
-                            'Guest mode is coming soon.',
+                            RouteName.scanner,
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _gold,

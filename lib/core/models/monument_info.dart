@@ -114,7 +114,6 @@ class MonumentInfo {
     );
   }
 }
-
 class MonumentRepository {
   static final Map<String, MonumentInfo> _cache = {};
   static bool _isLoaded = false;
@@ -157,7 +156,3 @@ class MonumentRepository {
   }
 }
 
-class EgyptianInscriptionsService {
-  static const String _baseUrl = 'https://egyptianinscriptions.org/api';
-  static final Map<int, MonumentInfo> _cache = {};
-}

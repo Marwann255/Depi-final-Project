@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pharoh_lense/core/service/ai_service.dart';
+import 'package:pharoh_lense/core/router/route_name.dart';
 import 'package:pharoh_lense/core/utils/buildcontext_extensions.dart';
 import 'package:pharoh_lense/core/widgets/custome_text_form_field.dart';
 import 'package:pharoh_lense/ui/home/tabs/scanner/cubit/chat_cubit.dart';
@@ -67,13 +68,22 @@ class _CatbotScreenState extends State<ChatbotScreen> {
             child: Text('Ai Tour Guide', style: context.texttheme.titleLarge),
           ),
           centerTitle: true,
+          actions: [
+            IconButton(
+              tooltip: 'Go to Home',
+              onPressed: () => Navigator.pushNamedAndRemoveUntil(
+                context, RouteName.home, (_) => false,
+              ),
+              icon: const Icon(Icons.home_outlined),
+            ),
+          ],
         ),
         body: Column(
           children: [
             Expanded(
               child: BlocConsumer<ChatCubit, CoachState>(
                 listenWhen: (p, c) => p.messages != c.messages,
-                listener: (_, __) => _scrollToEnd(),
+                listener: (_, state) => _scrollToEnd(),
                 builder: (context, state) => ListView.builder(
                   controller: _scroll,
                   padding: const EdgeInsets.all(16),

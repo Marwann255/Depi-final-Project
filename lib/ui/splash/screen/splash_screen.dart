@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../onboarding/screen/onboarding_screen.dart';
+import 'package:pharoh_lense/core/router/route_name.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -21,12 +21,7 @@ class _SplashScreenState extends State<SplashScreen> {
       () {
         if (!mounted) return;
 
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const OnboardingScreen(),
-          ),
-        );
+        Navigator.pushReplacementNamed(context, RouteName.onboarding);
       },
     );
   }

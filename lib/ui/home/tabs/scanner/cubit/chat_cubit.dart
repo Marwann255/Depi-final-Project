@@ -1,11 +1,11 @@
-import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pharoh_lense/core/service/ai_service.dart';
 import 'package:pharoh_lense/ui/home/tabs/scanner/cubit/chat_state.dart';
-import 'package:pharoh_lense/ui/home/tabs/scanner/model/message_mode;.dart';
+import 'package:pharoh_lense/ui/home/tabs/scanner/model/message_mode.dart';
 
 class ChatCubit extends Cubit<CoachState> {
-  final _service;
+  final AiService _service;
   ChatCubit(this._service) : super(const CoachState());
 
   Future<void> send(String raw) async {
@@ -21,9 +21,6 @@ class ChatCubit extends Cubit<CoachState> {
         ],
       ),
     );
-
-    final token = await FirebaseAppCheck.instance.getToken(true);
-    debugPrint('AppCheck token OK: ${token?.substring(0, 10)}...');
 
     var gotText = false;
     try {

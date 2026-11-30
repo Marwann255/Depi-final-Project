@@ -2,7 +2,6 @@ import 'package:animated_bottom_navigation_bar/animated_bottom_navigation_bar.da
 import 'package:flutter/material.dart';
 import 'package:pharoh_lense/core/router/route_name.dart';
 import 'package:pharoh_lense/core/theme/app_colors.dart';
-import 'package:pharoh_lense/ui/home/screen/home_screen.dart';
 
 class BottomNavBar extends StatefulWidget {
   const BottomNavBar({super.key});

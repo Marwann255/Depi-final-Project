@@ -41,48 +41,48 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyAg-G29X6lF6-oYdCmzVueEBEhqOqePDAA',
-    appId: '1:752641507420:web:4794d763b224407c896699',
-    messagingSenderId: '752641507420',
-    projectId: 'pharoh-542f0',
-    authDomain: 'pharoh-542f0.firebaseapp.com',
-    storageBucket: 'pharoh-542f0.firebasestorage.app',
-    measurementId: 'G-PETZ0DQ2KL',
+    apiKey: 'AIzaSyBNmH9748Gi-DFYq98AoGlnH-DgayMM7lE',
+    appId: '1:153969157687:web:79f9b0584055d4680f81b2',
+    messagingSenderId: '153969157687',
+    projectId: 'pharoh-lens',
+    authDomain: 'pharoh-lens.firebaseapp.com',
+    storageBucket: 'pharoh-lens.firebasestorage.app',
+    measurementId: 'G-XZ9FG1NGG6',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBWpt3krrHlf--sDmczRnX132GsqNOwQWg',
-    appId: '1:752641507420:android:6d0d4f41cabf1cad896699',
-    messagingSenderId: '752641507420',
-    projectId: 'pharoh-542f0',
-    storageBucket: 'pharoh-542f0.firebasestorage.app',
+    apiKey: 'AIzaSyAtICYa2dAGJGY6tW2Q8Im6Id5dL6WM96w',
+    appId: '1:153969157687:android:e2a06eec008257830f81b2',
+    messagingSenderId: '153969157687',
+    projectId: 'pharoh-lens',
+    storageBucket: 'pharoh-lens.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyDxmKk1QVWaDXkO7vUGyg_cen-ddzFyvAk',
-    appId: '1:752641507420:ios:b0ea29753ef2bd7b896699',
-    messagingSenderId: '752641507420',
-    projectId: 'pharoh-542f0',
-    storageBucket: 'pharoh-542f0.firebasestorage.app',
+    apiKey: 'AIzaSyCmud--Ap0CaxvHw0oreGjgJo1KY3vWtZc',
+    appId: '1:153969157687:ios:1fc7ee39ee9e8c040f81b2',
+    messagingSenderId: '153969157687',
+    projectId: 'pharoh-lens',
+    storageBucket: 'pharoh-lens.firebasestorage.app',
+    iosClientId: '153969157687-a4recmoojt9v1nva5q0cirr50iutf1a7.apps.googleusercontent.com',
     iosBundleId: 'com.example.pharohLense',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyDxmKk1QVWaDXkO7vUGyg_cen-ddzFyvAk',
-    appId: '1:752641507420:ios:b0ea29753ef2bd7b896699',
-    messagingSenderId: '752641507420',
-    projectId: 'pharoh-542f0',
-    storageBucket: 'pharoh-542f0.firebasestorage.app',
+    apiKey: 'AIzaSyCmud--Ap0CaxvHw0oreGjgJo1KY3vWtZc',
+    appId: '1:153969157687:ios:1fc7ee39ee9e8c040f81b2',
+    messagingSenderId: '153969157687',
+    projectId: 'pharoh-lens',
+    storageBucket: 'pharoh-lens.firebasestorage.app',
+    iosClientId: '153969157687-a4recmoojt9v1nva5q0cirr50iutf1a7.apps.googleusercontent.com',
     iosBundleId: 'com.example.pharohLense',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyAg-G29X6lF6-oYdCmzVueEBEhqOqePDAA',
-    appId: '1:752641507420:web:52b3263281773e9f896699',
-    messagingSenderId: '752641507420',
-    projectId: 'pharoh-542f0',
-    authDomain: 'pharoh-542f0.firebaseapp.com',
-    storageBucket: 'pharoh-542f0.firebasestorage.app',
-    measurementId: 'G-P5JMNG0CDB',
+    apiKey: 'AIzaSyBNmH9748Gi-DFYq98AoGlnH-DgayMM7lE',
+    appId: '1:153969157687:web:4b6c6effa69a11c60f81b2',
+    messagingSenderId: '153969157687',
+    projectId: 'pharoh-lens',
+    authDomain: 'pharoh-lens.firebaseapp.com',
+    storageBucket: 'pharoh-lens.firebasestorage.app',
+    measurementId: 'G-JQVL7RJMJ3',
   );
 }

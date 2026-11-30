@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../auth/login/screen/login_screen.dart';
+import 'package:pharoh_lense/core/router/route_name.dart';
 
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
@@ -7,9 +7,7 @@ class OnboardingScreen extends StatelessWidget {
   static const _gold = Color(0xFFD2A927);
 
   void _continue(BuildContext context) {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => LoginScreen()),
-    );
+    Navigator.of(context).pushReplacementNamed(RouteName.login);
   }
   @override
   Widget build(BuildContext context) {

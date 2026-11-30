@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:pharoh_lense/core/router/route_name.dart';
 import 'package:pharoh_lense/core/service/artifact_repository.dart';
 import 'package:pharoh_lense/core/service/recognizer.dart';
 import 'package:pharoh_lense/ui/home/tabs/scanner/widgets/photo_box.dart';
@@ -66,6 +67,17 @@ class _ScannerScreenState extends State<ScannerScreen> {
         _photo = file;
         _results = results;
       });
+      if (results.isNotEmpty) {
+        Navigator.pushNamed(
+          context,
+          RouteName.info,
+          arguments: {
+            'id': results.first.id,
+            'score': results.first.score,
+            'photoPath': file.path,
+          },
+        );
+      }
     } catch (e) {
       debugPrint('Device camera error: $e');
       if (mounted) {
@@ -110,7 +122,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                PhotoBox(photo: _photo == null ? null : _photo),
+                PhotoBox(photo: _photo),
                 const SizedBox(height: 16),
                 ElevatedButton.icon(
                   onPressed: _busy ? null : _openCamera,

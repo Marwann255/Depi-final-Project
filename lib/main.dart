@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:pharoh_lense/core/router/app_routes.dart';
 import 'package:pharoh_lense/core/theme/app_theme.dart';
 import 'package:pharoh_lense/firebase_options.dart';
-import 'package:pharoh_lense/ui/home/screen/home_screen.dart';
+import 'package:pharoh_lense/core/router/route_name.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +37,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: "Pharoh Lense",
       routes: AppRoutes.routes,
-      home: const HomeScreen(),
+      initialRoute: RouteName.splash,
       // darkTheme: AppTheme.darkTheme,
       theme: AppTheme.darkTheme,
     );
