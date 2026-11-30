@@ -1,45 +1,37 @@
 {
   "project_info": {
-    "project_number": "153969157687",
-    "project_id": "pharoh-lens",
-    "storage_bucket": "pharoh-lens.firebasestorage.app"
+    "project_number": "752641507420",
+    "project_id": "pharoh-542f0",
+    "storage_bucket": "pharoh-542f0.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:153969157687:android:e2a06eec008257830f81b2",
+        "mobilesdk_app_id": "1:752641507420:android:6d0d4f41cabf1cad896699",
         "android_client_info": {
           "package_name": "com.example.pharoh_lense"
         }
       },
       "oauth_client": [
         {
-          "client_id": "153969157687-5s2h4gjjg4kaeukvtvodus12gilt2a8q.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.example.pharoh_lense",
-            "certificate_hash": "8daf0ce06172fb64c4c9ca592f62bdd5fb2b5838"
-          }
-        },
-        {
-          "client_id": "153969157687-j7dbd9p7382o6ar353u8u811p64on1r6.apps.googleusercontent.com",
+          "client_id": "752641507420-rfrv16ul40aetfv04a484nddid9obueh.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyAtICYa2dAGJGY6tW2Q8Im6Id5dL6WM96w"
+          "current_key": "AIzaSyBWpt3krrHlf--sDmczRnX132GsqNOwQWg"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "153969157687-j7dbd9p7382o6ar353u8u811p64on1r6.apps.googleusercontent.com",
+              "client_id": "752641507420-rfrv16ul40aetfv04a484nddid9obueh.apps.googleusercontent.com",
               "client_type": 3
             },
             {
-              "client_id": "153969157687-a4recmoojt9v1nva5q0cirr50iutf1a7.apps.googleusercontent.com",
+              "client_id": "752641507420-5sp655ttvn05aldsog9am34hanm063r2.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
                 "bundle_id": "com.example.pharohLense"

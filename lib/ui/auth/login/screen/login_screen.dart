@@ -12,6 +12,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   static const _gold = Color(0xFFD2A927);
+  static const _googleServerClientId =
+      '752641507420-rfrv16ul40aetfv04a484nddid9obueh.apps.googleusercontent.com';
   Future<void>? _googleSignInInit;
   bool _isSigningIn = false;
 
@@ -25,7 +27,9 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_isSigningIn) return;
     setState(() => _isSigningIn = true);
     try {
-      await (_googleSignInInit ??= GoogleSignIn.instance.initialize());
+      await (_googleSignInInit ??= GoogleSignIn.instance.initialize(
+        serverClientId: _googleServerClientId,
+      ));
       final googleUser = await GoogleSignIn.instance.authenticate();
       final googleAuth = googleUser.authentication;
       final idToken = googleAuth.idToken;
@@ -36,28 +40,37 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
 
-        final credential = GoogleAuthProvider.credential(idToken: idToken);
-        await FirebaseAuth.instance.signInWithCredential(credential);
-        if (!mounted) return;
-        Navigator.pushNamedAndRemoveUntil(
+      final credential = GoogleAuthProvider.credential(idToken: idToken);
+      await FirebaseAuth.instance.signInWithCredential(credential);
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        RouteName.scanner,
+        (route) => false,
+      );
+    } on GoogleSignInException catch (error) {
+      if (mounted) {
+        final details = error.description ?? error.code.name;
+        _showMessage(
           context,
-          RouteName.scanner,
-          (route) => false,
+          error.code == GoogleSignInExceptionCode.canceled
+              ? 'Sign-in did not complete. If this happened after choosing an account, check the Firebase SHA-1 and Google provider setup.'
+              : 'Google sign-in failed: $details',
         );
-      } on GoogleSignInException catch (error) {
-        if (error.code != GoogleSignInExceptionCode.canceled && mounted) {
-          _showMessage(context, 'Google sign-in failed: ${error.description ?? error.code.name}');
-        }
-      } on FirebaseAuthException catch (error) {
-        if (mounted) {
-          _showMessage(context, error.message ?? 'Firebase sign-in failed.');
-        }
-      } catch (error) {
-        if (mounted) _showMessage(context, 'Could not sign in with Google: $error');
-      } finally {
-        if (mounted) setState(() => _isSigningIn = false);
       }
+    } on FirebaseAuthException catch (error) {
+      if (mounted) {
+        _showMessage(
+          context,
+          'Firebase sign-in failed (${error.code}): ${error.message ?? 'Check Google provider setup in Firebase.'}',
+        );
+      }
+    } catch (error) {
+      if (mounted) _showMessage(context, 'Could not sign in with Google: $error');
+    } finally {
+      if (mounted) setState(() => _isSigningIn = false);
     }
+  }
 
   @override
   Widget build(BuildContext context) {
