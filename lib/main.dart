@@ -21,14 +21,14 @@ Future<void> main() async {
         ? const AppleDebugProvider()
         : const AppleAppAttestProvider(),
   );
-  final cameras = await availableCameras();
+  // final cameras = await availableCameras();
   // final firstCamera = cameras.first;
-  runApp(MyApp(camera: cameras.isEmpty ? null : cameras.first));
+  runApp(MyApp());
 }
 
 class MyApp extends StatelessWidget {
-  final CameraDescription? camera;
-  const MyApp({super.key, required this.camera});
+  // final CameraDescription? camera;
+  const MyApp({super.key,});
 
   // This widget is the root of your application.
   @override
