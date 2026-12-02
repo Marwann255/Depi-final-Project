@@ -1,53 +1,36 @@
 import 'package:animated_bottom_navigation_bar/animated_bottom_navigation_bar.dart';
 import 'package:flutter/material.dart';
-import 'package:pharoh_lense/core/router/route_name.dart';
 import 'package:pharoh_lense/core/theme/app_colors.dart';
 
-class BottomNavBar extends StatefulWidget {
-  const BottomNavBar({super.key});
+class BottomNavBar extends StatelessWidget {
+  const BottomNavBar({
+    super.key,
+    required this.currentIndex,
+    required this.onTap,
+  });
 
-  @override
-  State<BottomNavBar> createState() => _BottomNavBarState();
-}
-
-class _BottomNavBarState extends State<BottomNavBar> {
-  int _bottomNavIndex = 0; // moved inside the State class
-
-  // Same order as the icons below. Replace with your real screens.
-  static const List<Widget> _screens = [
-    // HomeScreen(),
-    // TrainsTab(),
-    // TicketsTab(),
-    // ProfileTab(),
-  ];
+  final int currentIndex;
+  final ValueChanged<int> onTap;
 
   static const List<IconData> _icons = [
     Icons.home,
-    Icons.train_rounded,
-    Icons.airplane_ticket_rounded,
+    Icons.route_outlined,
     Icons.person,
+    Icons.menu,
   ];
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: _bottomNavIndex, children: _screens),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => Navigator.pushNamed(context, RouteName.scanner),
-        backgroundColor: AppColors.darkprimaryColor,
-        child: const Icon(Icons.camera_alt, color: Colors.black),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: AnimatedBottomNavigationBar(
-        activeColor: AppColors.darksecondaryColor,
-        backgroundColor: AppColors.darksurfaceColor,
-        icons: _icons,
-        iconSize: 28,
-        activeIndex: _bottomNavIndex,
-        gapLocation: GapLocation.center,
-        notchSmoothness: NotchSmoothness.defaultEdge,
-        onTap: (index) => setState(() => _bottomNavIndex = index),
-      ),
+    return AnimatedBottomNavigationBar(
+      activeColor: AppColors.darkprimaryColor,
+      inactiveColor: AppColors.darktexteColor.withValues(alpha: 0.6),
+      backgroundColor: AppColors.darksurfaceColor,
+      icons: _icons,
+      iconSize: 28,
+      activeIndex: currentIndex,
+      gapLocation: GapLocation.center,
+      notchSmoothness: NotchSmoothness.defaultEdge,
+      onTap: onTap,
     );
   }
 }

@@ -6,4 +6,6 @@ abstract class RouteName {
   static const String scanner = '/scanner';
   static const String info = '/info';
   static const String chatbot = '/chatbot';
+  static const String profile = '/profile';
+  static const String menu = '/menu';
 }

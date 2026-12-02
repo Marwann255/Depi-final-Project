@@ -1,4 +1,3 @@
-
 import 'package:camera/camera.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -30,30 +29,20 @@ Future<void> main() async {
   // Initialize Firebase App Check.
   await FirebaseAppCheck.instance.activate(
     providerAndroid: kDebugMode
-       ? const AndroidDebugProvider()
+        ? const AndroidDebugProvider()
         : const AndroidPlayIntegrityProvider(),
     providerApple: kDebugMode
         ? const AppleDebugProvider()
         : const AppleAppAttestProvider(),
   );
-
-  // Get available cameras.
-  final cameras = await availableCameras();
-
-  runApp(
-    MyApp(
-      camera: cameras.isEmpty ? null : cameras.first,
-    ),
-  );
+  // final cameras = await availableCameras();
+  // final firstCamera = cameras.first;
+  runApp(MyApp());
 }
 
 class MyApp extends StatelessWidget {
-  final CameraDescription? camera;
-
-  const MyApp({
-    super.key,
-    required this.camera,
-  });
+  // final CameraDescription? camera;
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
