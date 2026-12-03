@@ -1,26 +1,34 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:pharoh_lense/core/utils/buildcontext_extensions.dart';
 
 class PhotoBox extends StatelessWidget {
-  final File? photo;
-  const PhotoBox({super.key, required this.photo});
+  const PhotoBox({super.key, this.photoPath});
+
+  final String? photoPath;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: Container(
         height: 260,
-        color: Color(0xff282420),
-        child: photo == null
-            ? const Center(
+        color: colors.surfaceCard,
+        child: photoPath == null
+            ? Center(
                 child: Text(
                   'Take a photo of an object to identify it',
-                  style: TextStyle(color: Colors.white70),
+                  style: TextStyle(color: colors.textSecondary),
                 ),
               )
-            : Image.file(photo!, fit: BoxFit.cover, width: double.infinity),
+            : Image.file(
+                File(photoPath!),
+                fit: BoxFit.cover,
+                width: double.infinity,
+              ),
       ),
     );
   }

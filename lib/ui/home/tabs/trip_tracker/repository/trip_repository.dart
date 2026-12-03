@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:pharoh_lense/ui/auth/repository/auth_repository.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/model/trip_model.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/model/trip_place_model.dart';
 
@@ -8,7 +10,7 @@ String formatTripError(Object error, {required String fallback}) {
   if (error is FirebaseException) {
     switch (error.code) {
       case 'permission-denied':
-        return 'Permission denied by Firestore security rules (${error.code}). Check your rules for the "trips" collection.';
+        return 'Permission denied by Firestore security rules (${error.code}). Please make sure you are signed in and rules allow access to your trips.';
       case 'unavailable':
         return 'Firestore is currently unreachable (${error.code}). Check your internet connection and try again.';
       case 'unauthenticated':
@@ -35,34 +37,57 @@ abstract class TripRepository {
 }
 
 class FirestoreTripRepository implements TripRepository {
-  FirestoreTripRepository({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+  FirestoreTripRepository({
+    required AuthRepository authRepository,
+    FirebaseFirestore? firestore,
+  })  : _authRepository = authRepository,
+        _firestore = firestore;
 
-  final FirebaseFirestore _firestore;
+  final AuthRepository _authRepository;
+  final FirebaseFirestore? _firestore;
 
-  CollectionReference<Map<String, dynamic>> get _tripsRef =>
-      _firestore.collection('trips');
+  final LocalTripRepository _guestFallback = LocalTripRepository();
 
-  CollectionReference<Map<String, dynamic>> _placesRef(String tripId) =>
-      _tripsRef.doc(tripId).collection('places');
+  FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
+
+  String? get _uid => _authRepository.currentUser?.uid;
+
+  CollectionReference<Map<String, dynamic>> _tripsRefFor(String uid) =>
+      _db.collection('users').doc(uid).collection('trips');
+
+  CollectionReference<Map<String, dynamic>> _placesRefFor(
+    String uid,
+    String tripId,
+  ) =>
+      _tripsRefFor(uid).doc(tripId).collection('places');
 
   @override
   Stream<List<TripModel>> watchTrips() {
-    return _tripsRef
-        .orderBy('createdAt', descending: true)
-        .snapshots()
-        .map((snapshot) => snapshot.docs.map(TripModel.fromFirestore).toList());
+    return _authRepository.authStateChanges.asyncExpand((authUser) {
+      if (authUser == null) {
+        return _guestFallback.watchTrips();
+      }
+      return _tripsRefFor(authUser.uid)
+          .orderBy('createdAt', descending: true)
+          .snapshots()
+          .map((snapshot) => snapshot.docs.map(TripModel.fromFirestore).toList());
+    });
   }
 
   @override
   Future<TripModel> createTrip(String name) async {
+    final uid = _uid;
+    if (uid == null) {
+      return _guestFallback.createTrip(name);
+    }
+
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
       throw ArgumentError('Trip name cannot be empty.');
     }
 
     final now = DateTime.now();
-    final docRef = _tripsRef.doc();
+    final docRef = _tripsRefFor(uid).doc();
     await docRef.set({
       'name': trimmed,
       'createdAt': FieldValue.serverTimestamp(),
@@ -81,30 +106,40 @@ class FirestoreTripRepository implements TripRepository {
 
   @override
   Future<void> deleteTrip(String tripId) async {
-    final placesSnapshot = await _placesRef(tripId).get();
+    final uid = _uid;
+    if (uid == null) {
+      return _guestFallback.deleteTrip(tripId);
+    }
+
+    final placesSnapshot = await _placesRefFor(uid, tripId).get();
     final docs = placesSnapshot.docs;
 
     const batchLimit = 450;
     for (var i = 0; i < docs.length; i += batchLimit) {
-      final batch = _firestore.batch();
+      final batch = _db.batch();
       final end = math.min(i + batchLimit, docs.length);
       for (var j = i; j < end; j++) {
         batch.delete(docs[j].reference);
       }
       if (end == docs.length) {
-        batch.delete(_tripsRef.doc(tripId));
+        batch.delete(_tripsRefFor(uid).doc(tripId));
       }
       await batch.commit();
     }
 
     if (docs.isEmpty) {
-      await _tripsRef.doc(tripId).delete();
+      await _tripsRefFor(uid).doc(tripId).delete();
     }
   }
 
   @override
   Stream<List<TripPlaceModel>> watchPlaces(String tripId) {
-    return _placesRef(tripId)
+    final uid = _uid;
+    if (uid == null) {
+      return _guestFallback.watchPlaces(tripId);
+    }
+
+    return _placesRefFor(uid, tripId)
         .orderBy('createdAt', descending: false)
         .snapshots()
         .map(
@@ -115,15 +150,20 @@ class FirestoreTripRepository implements TripRepository {
 
   @override
   Future<void> addPlace(String tripId, String name) async {
+    final uid = _uid;
+    if (uid == null) {
+      return _guestFallback.addPlace(tripId, name);
+    }
+
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
       throw ArgumentError('Place name cannot be empty.');
     }
 
-    final tripRef = _tripsRef.doc(tripId);
-    final placeRef = _placesRef(tripId).doc();
+    final tripRef = _tripsRefFor(uid).doc(tripId);
+    final placeRef = _placesRefFor(uid, tripId).doc();
 
-    await _firestore.runTransaction((tx) async {
+    await _db.runTransaction((tx) async {
       final tripSnap = await tx.get(tripRef);
       if (!tripSnap.exists) {
         throw StateError('Trip not found.');
@@ -143,10 +183,15 @@ class FirestoreTripRepository implements TripRepository {
 
   @override
   Future<void> togglePlaceVisited(String tripId, String placeId) async {
-    final tripRef = _tripsRef.doc(tripId);
-    final placeRef = _placesRef(tripId).doc(placeId);
+    final uid = _uid;
+    if (uid == null) {
+      return _guestFallback.togglePlaceVisited(tripId, placeId);
+    }
 
-    await _firestore.runTransaction((tx) async {
+    final tripRef = _tripsRefFor(uid).doc(tripId);
+    final placeRef = _placesRefFor(uid, tripId).doc(placeId);
+
+    await _db.runTransaction((tx) async {
       final placeSnap = await tx.get(placeRef);
       if (!placeSnap.exists) return;
 
@@ -171,10 +216,15 @@ class FirestoreTripRepository implements TripRepository {
 
   @override
   Future<void> deletePlace(String tripId, String placeId) async {
-    final tripRef = _tripsRef.doc(tripId);
-    final placeRef = _placesRef(tripId).doc(placeId);
+    final uid = _uid;
+    if (uid == null) {
+      return _guestFallback.deletePlace(tripId, placeId);
+    }
 
-    await _firestore.runTransaction((tx) async {
+    final tripRef = _tripsRefFor(uid).doc(tripId);
+    final placeRef = _placesRefFor(uid, tripId).doc(placeId);
+
+    await _db.runTransaction((tx) async {
       final placeSnap = await tx.get(placeRef);
       if (!placeSnap.exists) return;
 
@@ -199,5 +249,118 @@ class FirestoreTripRepository implements TripRepository {
         });
       }
     });
+  }
+}
+
+class LocalTripRepository implements TripRepository {
+  final List<TripModel> _trips = [];
+  final Map<String, List<TripPlaceModel>> _places = {};
+  final _tripsController = StreamController<List<TripModel>>.broadcast();
+  final _placesControllers =
+      <String, StreamController<List<TripPlaceModel>>>{};
+  int _seq = 0;
+
+  void _emitTrips() {
+    if (!_tripsController.isClosed) {
+      _tripsController.add(List.unmodifiable(_trips));
+    }
+  }
+
+  void _emitPlaces(String tripId) {
+    final ctrl = _placesControllers[tripId];
+    if (ctrl != null && !ctrl.isClosed) {
+      ctrl.add(List.unmodifiable(_places[tripId] ?? const []));
+    }
+  }
+
+  @override
+  Stream<List<TripModel>> watchTrips() async* {
+    yield List.unmodifiable(_trips);
+    yield* _tripsController.stream;
+  }
+
+  @override
+  Future<TripModel> createTrip(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('Trip name cannot be empty.');
+    }
+    final trip = TripModel(
+      id: 'local_trip_${++_seq}',
+      name: trimmed,
+      createdAt: DateTime.now(),
+    );
+    _trips.insert(0, trip);
+    _places[trip.id] = [];
+    _emitTrips();
+    return trip;
+  }
+
+  @override
+  Future<void> deleteTrip(String tripId) async {
+    _trips.removeWhere((t) => t.id == tripId);
+    _places.remove(tripId);
+    _emitTrips();
+  }
+
+  @override
+  Stream<List<TripPlaceModel>> watchPlaces(String tripId) async* {
+    final ctrl = _placesControllers.putIfAbsent(
+      tripId,
+      () => StreamController<List<TripPlaceModel>>.broadcast(),
+    );
+    yield List.unmodifiable(_places[tripId] ?? const []);
+    yield* ctrl.stream;
+  }
+
+  void _syncTripCounts(String tripId) {
+    final idx = _trips.indexWhere((t) => t.id == tripId);
+    if (idx == -1) return;
+    final list = _places[tripId] ?? const [];
+    final visited = list.where((p) => p.visited).length;
+    _trips[idx] = _trips[idx].copyWith(
+      totalPlaces: list.length,
+      visitedPlaces: visited,
+    );
+    _emitTrips();
+  }
+
+  @override
+  Future<void> addPlace(String tripId, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('Place name cannot be empty.');
+    }
+    final list = _places.putIfAbsent(tripId, () => []);
+    list.add(
+      TripPlaceModel(
+        id: 'local_place_${++_seq}',
+        name: trimmed,
+        visited: false,
+        createdAt: DateTime.now(),
+      ),
+    );
+    _syncTripCounts(tripId);
+    _emitPlaces(tripId);
+  }
+
+  @override
+  Future<void> togglePlaceVisited(String tripId, String placeId) async {
+    final list = _places[tripId];
+    if (list == null) return;
+    final idx = list.indexWhere((p) => p.id == placeId);
+    if (idx == -1) return;
+    list[idx] = list[idx].copyWith(visited: !list[idx].visited);
+    _syncTripCounts(tripId);
+    _emitPlaces(tripId);
+  }
+
+  @override
+  Future<void> deletePlace(String tripId, String placeId) async {
+    final list = _places[tripId];
+    if (list == null) return;
+    list.removeWhere((p) => p.id == placeId);
+    _syncTripCounts(tripId);
+    _emitPlaces(tripId);
   }
 }

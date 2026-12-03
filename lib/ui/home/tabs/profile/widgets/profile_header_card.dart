@@ -9,15 +9,17 @@ class ProfileHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final hasPhoto =
+        profile.photoUrl != null && profile.photoUrl!.trim().isNotEmpty;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: context.theme.colorScheme.primaryContainer,
+        color: colors.surfaceCard,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: context.theme.colorScheme.primary.withValues(alpha: 0.25),
-        ),
+        border: Border.all(color: colors.border),
       ),
       child: Column(
         children: [
@@ -30,38 +32,42 @@ class ProfileHeaderCard extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  context.theme.colorScheme.primary,
-                  context.theme.colorScheme.secondary,
-                ],
+                colors: [colors.primary, colors.secondary],
               ),
             ),
             child: CircleAvatar(
-              backgroundColor: context.theme.colorScheme.surface,
-              child: Text(
-                profile.initials,
-                style: context.texttheme.titleLarge?.copyWith(
-                  color: context.theme.colorScheme.primary,
-                ),
-              ),
+              backgroundColor: colors.surface,
+              backgroundImage: hasPhoto
+                  ? NetworkImage(profile.photoUrl!)
+                  : null,
+              onBackgroundImageError: hasPhoto ? (_, _) {} : null,
+              child: hasPhoto
+                  ? null
+                  : Text(
+                      profile.initials,
+                      style: context.textTheme.titleLarge?.copyWith(
+                        color: colors.primary,
+                      ),
+                    ),
             ),
           ),
           const SizedBox(height: 14),
           Text(
             profile.name,
-            style: context.texttheme.titleMedium?.copyWith(
-              color: context.theme.colorScheme.onSurface,
+            style: context.textTheme.titleMedium?.copyWith(
+              color: colors.textPrimary,
             ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
           Text(
             profile.email,
-            style: context.texttheme.bodyMedium?.copyWith(
-              color: context.theme.colorScheme.onSurface.withValues(alpha: 0.7),
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: colors.textSecondary,
             ),
             textAlign: TextAlign.center,
           ),
+          const SizedBox(height: 10),
         ],
       ),
     );

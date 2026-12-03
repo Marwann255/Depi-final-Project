@@ -19,10 +19,10 @@ class TripsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = context.theme.colorScheme;
+    final colors = context.colors;
 
     return ListView.builder(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
       itemCount: trips.length + 1,
       itemBuilder: (_, i) {
         if (i == trips.length) {
@@ -51,13 +51,13 @@ class TripsList extends StatelessWidget {
               alignment: Alignment.centerRight,
               padding: const EdgeInsets.only(right: 20),
               decoration: BoxDecoration(
-                color: Colors.red.shade700,
+                color: colors.error,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Icon(Icons.delete, color: Colors.white),
+              child: Icon(Icons.delete, color: colors.onError),
             ),
             child: Card(
-              color: cs.primaryContainer,
+              color: colors.surfaceCard,
               margin: EdgeInsets.zero,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -67,22 +67,22 @@ class TripsList extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                 ),
                 onTap: () => onTapTrip(trip),
-                leading: Icon(Icons.map, color: cs.primary),
+                leading: Icon(Icons.map, color: colors.primary),
                 title: Text(
                   trip.name,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: colors.textPrimary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 subtitle: Text(
                   subtitleText,
                   style: TextStyle(
-                    color: cs.onSurface.withValues(alpha: 0.7),
+                    color: colors.textSecondary,
                     fontSize: 12,
                   ),
                 ),
-                trailing: Icon(Icons.chevron_right, color: cs.primary),
+                trailing: Icon(Icons.chevron_right, color: colors.primary),
               ),
             ),
           ),

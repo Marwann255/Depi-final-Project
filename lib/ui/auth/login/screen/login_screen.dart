@@ -1,187 +1,219 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pharoh_lense/core/router/route_name.dart';
+import 'package:pharoh_lense/core/utils/buildcontext_extensions.dart';
+import 'package:pharoh_lense/ui/auth/login/cubit/login_state.dart';
+import 'package:pharoh_lense/ui/auth/login/cubit/login_cubit.dart';
+import 'package:pharoh_lense/ui/auth/repository/auth_repository.dart';
+import 'package:pharoh_lense/ui/home/tabs/profile/repository/profile_repository.dart';
 
-class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+class LoginScreen extends StatelessWidget {
+  const LoginScreen({
+    super.key,
+    this.viewModel,
+    this.authRepository,
+    this.profileRepository,
+  });
 
-  @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
+  final LoginCubit? viewModel;
+  final AuthRepository? authRepository;
+  final ProfileRepository? profileRepository;
 
-class _LoginScreenState extends State<LoginScreen> {
-  static const _gold = Color(0xFFD2A927);
-  static const _googleServerClientId =
-      '752641507420-rfrv16ul40aetfv04a484nddid9obueh.apps.googleusercontent.com';
-  Future<void>? _googleSignInInit;
-  bool _isSigningIn = false;
-
-  void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  AuthRepository _resolveAuth(BuildContext context) {
+    if (authRepository != null) return authRepository!;
+    try {
+      return context.read<AuthRepository>();
+    } catch (_) {
+      return FirebaseAuthRepository();
+    }
   }
 
-  Future<void> _signInWithGoogle() async {
-    if (_isSigningIn) return;
-    setState(() => _isSigningIn = true);
+  ProfileRepository _resolveProfile(
+    BuildContext context,
+    AuthRepository authRepo,
+  ) {
+    if (profileRepository != null) return profileRepository!;
     try {
-      await (_googleSignInInit ??= GoogleSignIn.instance.initialize(
-        serverClientId: _googleServerClientId,
-      ));
-      final googleUser = await GoogleSignIn.instance.authenticate();
-      final googleAuth = googleUser.authentication;
-      final idToken = googleAuth.idToken;
-      if (idToken == null) {
-        throw FirebaseAuthException(
-          code: 'missing-google-id-token',
-          message: 'Google did not return an ID token. Check OAuth setup.',
-        );
-      }
-
-      final credential = GoogleAuthProvider.credential(idToken: idToken);
-      await FirebaseAuth.instance.signInWithCredential(credential);
-      if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        RouteName.scanner,
-        (route) => false,
-      );
-    } on GoogleSignInException catch (error) {
-      if (mounted) {
-        final details = error.description ?? error.code.name;
-        _showMessage(
-          context,
-          error.code == GoogleSignInExceptionCode.canceled
-              ? 'Sign-in did not complete. If this happened after choosing an account, check the Firebase SHA-1 and Google provider setup.'
-              : 'Google sign-in failed: $details',
-        );
-      }
-    } on FirebaseAuthException catch (error) {
-      if (mounted) {
-        _showMessage(
-          context,
-          'Firebase sign-in failed (${error.code}): ${error.message ?? 'Check Google provider setup in Firebase.'}',
-        );
-      }
-    } catch (error) {
-      if (mounted) _showMessage(context, 'Could not sign in with Google: $error');
-    } finally {
-      if (mounted) setState(() => _isSigningIn = false);
+      return context.read<ProfileRepository>();
+    } catch (_) {
+      return FirestoreProfileRepository(authRepository: authRepo);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(
-            'assets/img/pharaoh mummy in Egyptian 1.png',
-            fit: BoxFit.cover,
-            alignment: Alignment.center,
-          ),
-           DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0x55000000),
-                  Colors.transparent,
-                  Color(0x99000000),
-                ],
-                stops: [0, 0.42, 1],
-              ),
-            ),
-          ),
-          SafeArea(
-            child: Column(
-              children: [
-                Spacer(),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(30, 0, 30, 48),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: ElevatedButton(
-                          onPressed: _isSigningIn ? null : _signInWithGoogle,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFF1EBDD),
-                            foregroundColor: Colors.black,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              if (_isSigningIn)
-                                const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              else
-                                Image.asset(
-                                  'assets/img/Google.png',
-                                  width: 25,
-                                  height: 25,
-                                ),
-                              const SizedBox(width: 10),
-                              const Text(
-                                'Continue with google',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                       SizedBox(height: 26),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.pushReplacementNamed(
-                            context,
-                            RouteName.scanner,
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _gold,
-                            foregroundColor: Colors.black,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: const Text(
-                            'Continue as a Guest',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    if (viewModel != null) {
+      return BlocProvider<LoginCubit>.value(
+        value: viewModel!,
+        child: const _LoginView(),
+      );
+    }
+
+    return BlocProvider<LoginCubit>(
+      create: (ctx) {
+        final authRepo = _resolveAuth(ctx);
+        final profileRepo = _resolveProfile(ctx, authRepo);
+        return LoginCubit(
+          authRepository: authRepo,
+          profileRepository: profileRepo,
+        );
+      },
+      child: const _LoginView(),
     );
   }
 }
 
+class _LoginView extends StatelessWidget {
+  const _LoginView();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return BlocConsumer<LoginCubit, LoginState>(
+      listener: (context, state) {
+        if (state.status == LoginStatus.success) {
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            RouteName.home,
+            (route) => false,
+          );
+        } else if (state.status == LoginStatus.error &&
+            state.errorMessage != null) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+          context.read<LoginCubit>().clearError();
+        }
+      },
+      builder: (context, state) {
+        return Scaffold(
+          backgroundColor: colors.background,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                'assets/img/pharaoh mummy in Egyptian 1.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      colors.scrim.withValues(alpha: 0.35),
+                      colors.scrim.withValues(alpha: 0),
+                      colors.scrim,
+                    ],
+                    stops: const [0, 0.42, 1],
+                  ),
+                ),
+              ),
+              SafeArea(
+                child: Column(
+                  children: [
+                    const Spacer(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(30, 0, 30, 48),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: double.infinity,
+                            height: 56,
+                            child: ElevatedButton(
+                              onPressed: state.isBusy
+                                  ? null
+                                  : () => context
+                                        .read<LoginCubit>()
+                                        .signInWithGoogle(),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: colors.accentSurface,
+                                foregroundColor: colors.onAccentSurface,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  if (state.status ==
+                                      LoginStatus.submittingGoogle)
+                                    SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: colors.onAccentSurface,
+                                      ),
+                                    )
+                                  else
+                                    Image.asset(
+                                      'assets/img/Google.png',
+                                      width: 25,
+                                      height: 25,
+                                    ),
+                                  const SizedBox(width: 10),
+                                  const Text(
+                                    'Continue with Google',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 26),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 56,
+                            child: ElevatedButton(
+                              onPressed: state.isBusy
+                                  ? null
+                                  : () => context
+                                        .read<LoginCubit>()
+                                        .continueAsGuest(),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: colors.primary,
+                                foregroundColor: colors.onPrimary,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              child: state.status == LoginStatus.submittingGuest
+                                  ? SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: colors.onPrimary,
+                                      ),
+                                    )
+                                  : const Text(
+                                      'Continue as a Guest',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

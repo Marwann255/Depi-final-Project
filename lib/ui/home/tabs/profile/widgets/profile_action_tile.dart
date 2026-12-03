@@ -17,21 +17,21 @@ class ProfileActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = context.theme.colorScheme;
-    final textTheme = context.texttheme;
+    final colors = context.colors;
+    final textTheme = context.textTheme;
 
     return Card(
-      color: cs.primaryContainer,
+      color: colors.surfaceCard,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         onTap: onTap,
-        leading: Icon(icon, color: cs.primary),
+        leading: Icon(icon, color: colors.primary),
         title: Text(
           title,
           style: textTheme.bodyLarge?.copyWith(
-            color: cs.onSurface,
+            color: colors.textPrimary,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -39,11 +39,11 @@ class ProfileActionTile extends StatelessWidget {
             ? Text(
                 subtitle!,
                 style: textTheme.bodySmall?.copyWith(
-                  color: cs.onSurface.withValues(alpha: 0.7),
+                  color: colors.textSecondary,
                 ),
               )
             : null,
-        trailing: Icon(Icons.chevron_right, color: cs.primary),
+        trailing: Icon(Icons.chevron_right, color: colors.primary),
       ),
     );
   }

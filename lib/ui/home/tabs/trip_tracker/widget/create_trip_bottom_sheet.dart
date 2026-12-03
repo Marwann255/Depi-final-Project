@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pharoh_lense/core/utils/buildcontext_extensions.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/widget/custom_trip_button.dart';
 
 Future<String?> showCreateTripSheet(BuildContext context) {
@@ -39,14 +40,14 @@ class _CreateTripSheetState extends State<_CreateTripSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final colors = context.colors;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
         decoration: BoxDecoration(
-          color: cs.surface,
+          color: colors.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(40)),
         ),
         child: Column(
@@ -56,7 +57,7 @@ class _CreateTripSheetState extends State<_CreateTripSheet> {
             Text(
               'Enter Your Trip Name',
               style: TextStyle(
-                color: cs.onSurface,
+                color: colors.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.w500,
               ),
@@ -70,16 +71,13 @@ class _CreateTripSheetState extends State<_CreateTripSheet> {
               onChanged: (_) {
                 if (_error != null) setState(() => _error = null);
               },
-              style: TextStyle(color: cs.onSurface),
+              style: TextStyle(color: colors.textPrimary),
               decoration: InputDecoration(
                 hintText: 'Ex: Pyramids Trip',
                 errorText: _error,
-                hintStyle: TextStyle(
-                  color: cs.onSurface.withValues(alpha: 0.6),
-                  fontSize: 13,
-                ),
+                hintStyle: TextStyle(color: colors.textMuted, fontSize: 13),
                 filled: true,
-                fillColor: cs.primaryContainer,
+                fillColor: colors.surfaceCard,
                 contentPadding: const EdgeInsets.all(20),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),

@@ -1,6 +1,6 @@
 import 'package:animated_bottom_navigation_bar/animated_bottom_navigation_bar.dart';
 import 'package:flutter/material.dart';
-import 'package:pharoh_lense/core/theme/app_colors.dart';
+import 'package:pharoh_lense/core/utils/buildcontext_extensions.dart';
 
 class BottomNavBar extends StatelessWidget {
   const BottomNavBar({
@@ -21,10 +21,12 @@ class BottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return AnimatedBottomNavigationBar(
-      activeColor: AppColors.darkprimaryColor,
-      inactiveColor: AppColors.darktexteColor.withValues(alpha: 0.6),
-      backgroundColor: AppColors.darksurfaceColor,
+      activeColor: colors.navBarActive,
+      inactiveColor: colors.navBarInactive,
+      backgroundColor: colors.navBarBackground,
       icons: _icons,
       iconSize: 28,
       activeIndex: currentIndex,

@@ -1,35 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:path/path.dart';
-import 'package:pharoh_lense/core/theme/app_colors.dart';
 import 'package:pharoh_lense/core/utils/buildcontext_extensions.dart';
-import 'package:pharoh_lense/ui/home/tabs/trip_tracker/cubit/trip_details_cubit.dart';
-import 'package:pharoh_lense/ui/home/tabs/trip_tracker/cubit/trip_details_state.dart';
+import 'package:pharoh_lense/ui/auth/repository/auth_repository.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/model/trip_model.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/repository/trip_repository.dart';
+import 'package:pharoh_lense/ui/home/tabs/trip_tracker/cubit/trip_details_state.dart';
+import 'package:pharoh_lense/ui/home/tabs/trip_tracker/cubit/trip_details_cubit.dart';
 
 class TripDetailsScreen extends StatelessWidget {
   const TripDetailsScreen({
     super.key,
     required this.trip,
     this.repository,
-    this.cubit,
+    this.viewModel,
   });
 
   final TripModel trip;
   final TripRepository? repository;
-  final TripDetailsCubit? cubit;
+  final TripDetailsCubit? viewModel;
+
+  TripRepository _resolveRepository(BuildContext context) {
+    if (repository != null) return repository!;
+    try {
+      return context.read<TripRepository>();
+    } catch (_) {
+      AuthRepository authRepo;
+      try {
+        authRepo = context.read<AuthRepository>();
+      } catch (_) {
+        authRepo = FirebaseAuthRepository();
+      }
+      return FirestoreTripRepository(authRepository: authRepo);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (cubit != null) {
-      return BlocProvider.value(value: cubit!, child: const _TripDetailsView());
+    if (viewModel != null) {
+      return BlocProvider<TripDetailsCubit>.value(
+        value: viewModel!,
+        child: const _TripDetailsView(),
+      );
     }
 
-    return BlocProvider(
-      create: (_) =>
-          TripDetailsCubit(repository ?? FirestoreTripRepository(), trip)
-            ..watchPlaces(),
+    return BlocProvider<TripDetailsCubit>(
+      create: (ctx) =>
+          TripDetailsCubit(_resolveRepository(ctx), trip)..watchPlaces(),
       child: const _TripDetailsView(),
     );
   }
@@ -37,11 +53,6 @@ class TripDetailsScreen extends StatelessWidget {
 
 class _TripDetailsView extends StatelessWidget {
   const _TripDetailsView();
-
-  // static const Color _kGold = Color(0xFFD4AF37);
-  // static const Color _kGoldDark = Color(0xFFB8942A);
-  // static const Color _kGreen = Color(0xFF6DBE45);
-  static const Color _kCardBg = Color(0xFF241F1D);
 
   Future<void> _showAddPlaceDialog(BuildContext context) async {
     final name = await showDialog<String>(
@@ -56,6 +67,8 @@ class _TripDetailsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return BlocConsumer<TripDetailsCubit, TripDetailsState>(
       listenWhen: (previous, current) =>
           previous.actionError != current.actionError &&
@@ -70,7 +83,7 @@ class _TripDetailsView extends StatelessWidget {
       },
       builder: (context, state) {
         return Scaffold(
-          backgroundColor: context.theme.colorScheme.surface,
+          backgroundColor: colors.background,
           body: SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -82,10 +95,10 @@ class _TripDetailsView extends StatelessWidget {
                   const SizedBox(height: 20),
                   _buildTripCard(state, context),
                   const SizedBox(height: 20),
-                  const Text(
+                  Text(
                     'Places to visit',
                     style: TextStyle(
-                      color: Colors.white70,
+                      color: colors.textSecondary,
                       fontSize: 18,
                       fontWeight: FontWeight.w500,
                     ),
@@ -100,9 +113,10 @@ class _TripDetailsView extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: FloatingActionButton(
               onPressed: () => _showAddPlaceDialog(context),
-              backgroundColor: context.theme.colorScheme.primary,
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
               shape: const CircleBorder(),
-              child: const Icon(Icons.add, color: Colors.black, size: 32),
+              child: const Icon(Icons.add, size: 32),
             ),
           ),
         );
@@ -111,22 +125,23 @@ class _TripDetailsView extends StatelessWidget {
   }
 
   Widget _buildTopBar(BuildContext context) {
+    final colors = context.colors;
     return Row(
       children: [
-        GestureDetector(
-          onTap: () => Navigator.maybePop(context),
-          child: Icon(
-            Icons.arrow_back,
-            color: context.theme.colorScheme.primary,
-            size: 28,
-          ),
+        IconButton(
+          onPressed: () => Navigator.maybePop(context),
+          icon: Icon(Icons.arrow_back, color: colors.primary, size: 28),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(),
         ),
       ],
     );
   }
 
   Widget _buildTripCard(TripDetailsState state, BuildContext context) {
+    final colors = context.colors;
     final percent = state.progressPercent;
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: Container(
@@ -134,10 +149,7 @@ class _TripDetailsView extends StatelessWidget {
         width: double.infinity,
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              context.theme.colorScheme.primary,
-              context.theme.colorScheme.secondary,
-            ],
+            colors: [colors.goldGradientEnd, colors.goldGradientStart],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -147,12 +159,12 @@ class _TripDetailsView extends StatelessWidget {
             Positioned(
               left: -30,
               top: -30,
-              child: _circle(90, Colors.black.withValues(alpha: 0.10)),
+              child: _circle(90, colors.onPrimary.withValues(alpha: 0.10)),
             ),
             Positioned(
               right: -20,
               bottom: -35,
-              child: _circle(100, Colors.black.withValues(alpha: 0.18)),
+              child: _circle(100, colors.onPrimary.withValues(alpha: 0.18)),
             ),
             Padding(
               padding: const EdgeInsets.all(16),
@@ -166,8 +178,8 @@ class _TripDetailsView extends StatelessWidget {
                           state.trip.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: colors.overlayText,
                             fontSize: 20,
                             fontWeight: FontWeight.w600,
                           ),
@@ -180,13 +192,13 @@ class _TripDetailsView extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.greenColor,
+                          color: colors.success,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           'Progress   $percent%',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: colors.overlayText,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
                           ),
@@ -200,10 +212,8 @@ class _TripDetailsView extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: state.progress,
                       minHeight: 12,
-                      backgroundColor: const Color(0xFF1E1A18),
-                      valueColor: const AlwaysStoppedAnimation(
-                        AppColors.greenColor,
-                      ),
+                      backgroundColor: colors.progressTrack,
+                      valueColor: AlwaysStoppedAnimation(colors.success),
                     ),
                   ),
                 ],
@@ -222,13 +232,11 @@ class _TripDetailsView extends StatelessWidget {
   );
 
   Widget _buildPlaces(BuildContext context, TripDetailsState state) {
+    final colors = context.colors;
+
     if (state.status == TripDetailsStatus.initial ||
         (state.status == TripDetailsStatus.loading && state.places.isEmpty)) {
-      return Center(
-        child: CircularProgressIndicator(
-          color: context.theme.colorScheme.primary,
-        ),
-      );
+      return Center(child: CircularProgressIndicator(color: colors.primary));
     }
 
     if (state.status == TripDetailsStatus.error && state.places.isEmpty) {
@@ -238,16 +246,14 @@ class _TripDetailsView extends StatelessWidget {
           children: [
             Text(
               state.errorMessage ?? 'Could not load places.',
-              style: const TextStyle(color: Colors.white70),
+              style: TextStyle(color: colors.textSecondary),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
             TextButton(
-              onPressed: () => context.read<TripDetailsCubit>().watchPlaces(),
-              child: Text(
-                'Retry',
-                style: TextStyle(color: context.theme.colorScheme.primary),
-              ),
+              onPressed: () =>
+                  context.read<TripDetailsCubit>().watchPlaces(),
+              child: Text('Retry', style: TextStyle(color: colors.primary)),
             ),
           ],
         ),
@@ -255,11 +261,11 @@ class _TripDetailsView extends StatelessWidget {
     }
 
     if (state.places.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           'No Places Added yet',
           style: TextStyle(
-            color: Colors.white,
+            color: colors.textPrimary,
             fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
@@ -282,31 +288,30 @@ class _TripDetailsView extends StatelessWidget {
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.only(right: 20),
             decoration: BoxDecoration(
-              color: Colors.red.shade700,
+              color: colors.error,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Icon(Icons.delete, color: Colors.white),
+            child: Icon(Icons.delete, color: colors.onError),
           ),
           child: Container(
             decoration: BoxDecoration(
-              color: _kCardBg,
+              color: colors.surfaceElevated,
               borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: colors.border),
             ),
             child: ListTile(
-              leading: Icon(
-                Icons.place,
-                color: context.theme.colorScheme.primary,
-              ),
+              leading: Icon(Icons.place, color: colors.primary),
               title: Text(
                 place.name,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: colors.textPrimary,
                   decoration: place.visited ? TextDecoration.lineThrough : null,
                 ),
               ),
               trailing: Checkbox(
                 value: place.visited,
-                activeColor: AppColors.greenColor,
+                activeColor: colors.success,
+                checkColor: colors.onError,
                 onChanged: (_) =>
                     context.read<TripDetailsCubit>().toggleVisited(place),
               ),
@@ -340,37 +345,36 @@ class _AddPlaceDialogState extends State<_AddPlaceDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return AlertDialog(
-      backgroundColor: _TripDetailsView._kCardBg,
-      title: const Text('Add place', style: TextStyle(color: Colors.white)),
+      backgroundColor: colors.surfaceElevated,
+      title: Text('Add place', style: TextStyle(color: colors.textPrimary)),
       content: TextField(
         controller: _controller,
         autofocus: true,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _submit(context),
-        style: const TextStyle(color: Colors.white),
+        style: TextStyle(color: colors.textPrimary),
         decoration: InputDecoration(
           hintText: 'Place name',
-          hintStyle: TextStyle(color: Colors.white54),
+          hintStyle: TextStyle(color: colors.textMuted),
           enabledBorder: UnderlineInputBorder(
-            borderSide: BorderSide(color: context.theme.colorScheme.primary),
+            borderSide: BorderSide(color: colors.primary),
           ),
           focusedBorder: UnderlineInputBorder(
-            borderSide: BorderSide(color: context.theme.colorScheme.primary),
+            borderSide: BorderSide(color: colors.primary),
           ),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel', style: TextStyle(color: Colors.white70)),
+          child: Text('Cancel', style: TextStyle(color: colors.textSecondary)),
         ),
         TextButton(
           onPressed: () => _submit(context),
-          child: Text(
-            'Add',
-            style: TextStyle(color: context.theme.colorScheme.primary),
-          ),
+          child: Text('Add', style: TextStyle(color: colors.primary)),
         ),
       ],
     );

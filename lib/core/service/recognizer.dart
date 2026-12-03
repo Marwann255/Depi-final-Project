@@ -13,7 +13,11 @@ class RecMatch {
 
 Uint8List _preprocess(String path) {
   const s = Recognizer.size;
-  var im = img.decodeImage(File(path).readAsBytesSync())!;
+  final decoded = img.decodeImage(File(path).readAsBytesSync());
+  if (decoded == null) {
+    throw const FormatException('Selected file is not a supported image.');
+  }
+  var im = decoded;
   im = img.bakeOrientation(im);
   im = img.copyResize(
     im,

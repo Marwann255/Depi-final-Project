@@ -9,22 +9,20 @@ class EmptyStateWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.map_outlined,
-              size: 140,
-              color: context.theme.colorScheme.primary,
-            ),
+            Icon(Icons.map_outlined, size: 140, color: colors.primary),
             const SizedBox(height: 40),
-            const Text(
+            Text(
               'No Trips Found',
               style: TextStyle(
-                color: Colors.white,
+                color: colors.textPrimary,
                 fontSize: 28,
                 fontWeight: FontWeight.w500,
               ),

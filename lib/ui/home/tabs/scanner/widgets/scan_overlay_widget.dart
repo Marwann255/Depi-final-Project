@@ -1,17 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:pharoh_lense/core/utils/buildcontext_extensions.dart';
 
 class ScanOverlayWidget extends StatelessWidget {
   const ScanOverlayWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return IgnorePointer(
-      child: CustomPaint(painter: _OverLayPainter(), size: Size.infinite),
+      child: CustomPaint(
+        painter: _OverLayPainter(
+          dimColor: colors.scrim,
+          borderColor: colors.overlayText,
+        ),
+        size: Size.infinite,
+      ),
     );
   }
 }
 
 class _OverLayPainter extends CustomPainter {
+  const _OverLayPainter({
+    required this.dimColor,
+    required this.borderColor,
+  });
+
+  final Color dimColor;
+  final Color borderColor;
+
   @override
   void paint(Canvas canvas, Size size) {
     final side = size.width * .75;
@@ -28,16 +45,17 @@ class _OverLayPainter extends CustomPainter {
       Path()..addRect(Offset.zero & size),
       Path()..addRRect(window),
     );
-    canvas.drawPath(dim, Paint()..color = Colors.black54);
+    canvas.drawPath(dim, Paint()..color = dimColor);
     canvas.drawRRect(
       window,
       Paint()
-        ..color = Colors.white
+        ..color = borderColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
     );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
+  bool shouldRepaint(covariant _OverLayPainter old) =>
+      old.dimColor != dimColor || old.borderColor != borderColor;
 }

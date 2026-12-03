@@ -1,153 +1,166 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pharoh_lense/core/router/route_name.dart';
-import 'package:pharoh_lense/core/service/artifact_repository.dart';
-import 'package:pharoh_lense/core/service/recognizer.dart';
+import 'package:pharoh_lense/core/utils/buildcontext_extensions.dart';
+import 'package:pharoh_lense/ui/auth/repository/auth_repository.dart';
+import 'package:pharoh_lense/ui/home/tabs/profile/repository/profile_repository.dart';
+import 'package:pharoh_lense/ui/home/tabs/scanner/repository/scanner_repository.dart';
+import 'package:pharoh_lense/ui/home/tabs/scanner/cubit/scanner_state.dart';
+import 'package:pharoh_lense/ui/home/tabs/scanner/cubit/scanner_cubit.dart';
 import 'package:pharoh_lense/ui/home/tabs/scanner/widgets/photo_box.dart';
 import 'package:pharoh_lense/ui/home/tabs/scanner/widgets/result_view.dart';
 
-class ScannerScreen extends StatefulWidget {
-  const ScannerScreen({super.key});
-  @override
-  State<ScannerScreen> createState() => _ScannerScreenState();
-}
+class ScannerScreen extends StatelessWidget {
+  const ScannerScreen({
+    super.key,
+    this.repository,
+    this.viewModel,
+  });
 
-class _ScannerScreenState extends State<ScannerScreen> {
-  static const _bg = Color(0xff1E1B18);
-  // static const _panel = Color(0xff282420);
-  static const _gold = Color(0xffd4af37);
+  final ScannerRepository? repository;
+  final ScannerCubit? viewModel;
 
-  final _rec = Recognizer();
-  final _picker = ImagePicker();
-
-  bool _loading = true;
-  bool _recReady = false;
-  bool _busy = false;
-  String? _error;
-  File? _photo;
-  List<RecMatch> _results = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _init();
-  }
-
-  Future<void> _init() async {
+  ScannerRepository _resolveRepository(BuildContext context) {
+    if (repository != null) return repository!;
+    ProfileRepository? profileRepo;
     try {
-      await ArtifactRepository.load();
-      await _rec.load();
-      _recReady = true;
-    } catch (e) {
-      _error = 'Could not load the recognizer: $e';
-    }
-    if (mounted) setState(() => _loading = false);
-  }
-
-  Future<void> _openCamera() async {
-    if (_busy || !_recReady) return;
-    setState(() => _busy = true);
-    try {
-      final x = await _picker.pickImage(
-        source: ImageSource.camera,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 90,
-      );
-      if (x == null) return; // user cancelled
-      final file = File(x.path);
-      final results = _rec.match(await _rec.embed(file));
-      for (final r in results) {
-        debugPrint('MATCH id=${r.id} score=${r.score.toStringAsFixed(3)}');
-      }
-      if (!mounted) return;
-      setState(() {
-        _photo = file;
-        _results = results;
-      });
-      if (results.isNotEmpty) {
-        Navigator.pushNamed(
-          context,
-          RouteName.info,
-          arguments: {
-            'id': results.first.id,
-            'score': results.first.score,
-            'photoPath': file.path,
-          },
+      profileRepo = context.read<ProfileRepository>();
+    } catch (_) {
+      try {
+        profileRepo = FirestoreProfileRepository(
+          authRepository: context.read<AuthRepository>(),
         );
+      } catch (_) {
+        profileRepo = null;
       }
-    } catch (e) {
-      debugPrint('Device camera error: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not read that photo. Please try again.'),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
-  }
-
-  @override
-  void dispose() {
-    if (_recReady) _rec.dispose();
-    super.dispose();
+    return LocalScannerRepository(profileRepository: profileRepo);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: _bg,
-        foregroundColor: _gold,
-        title: const Text('Scan with camera'),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator(color: _gold))
-          : _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  _error!,
-                  style: const TextStyle(color: Colors.white),
-                ),
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                PhotoBox(photo: _photo),
-                const SizedBox(height: 16),
-                ElevatedButton.icon(
-                  onPressed: _busy ? null : _openCamera,
-                  icon: _busy
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.photo_camera, size: 24),
-                  label: Text(
-                    _busy
-                        ? 'Working...'
-                        : (_photo == null ? 'Open camera' : 'Scan again'),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _gold,
-                    foregroundColor: Colors.black,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ResultView(results: _results),
-              ],
+    if (viewModel != null) {
+      return BlocProvider<ScannerCubit>.value(
+        value: viewModel!,
+        child: const _ScannerView(),
+      );
+    }
+
+    return BlocProvider<ScannerCubit>(
+      create: (ctx) =>
+          ScannerCubit(_resolveRepository(ctx))..initialize(),
+      child: const _ScannerView(),
+    );
+  }
+}
+
+class _ScannerView extends StatelessWidget {
+  const _ScannerView();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return BlocConsumer<ScannerCubit, ScannerState>(
+      listener: (context, state) {
+        if (state.actionError != null) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(state.actionError!)));
+          context.read<ScannerCubit>().clearActionError();
+        }
+        if (state.pendingNavigationId != null) {
+          final id = state.pendingNavigationId!;
+          final score = state.pendingNavigationScore;
+          final photoPath = state.pendingNavigationPhotoPath;
+          context.read<ScannerCubit>().consumeNavigation();
+          Navigator.pushNamed(
+            context,
+            RouteName.info,
+            arguments: {
+              'id': id,
+              'score': score,
+              'photoPath': photoPath,
+            },
+          );
+        }
+      },
+      builder: (context, state) {
+        final vm = context.read<ScannerCubit>();
+
+        return Scaffold(
+          backgroundColor: colors.background,
+          appBar: AppBar(
+            backgroundColor: colors.surface,
+            foregroundColor: colors.primary,
+            title: Text(
+              'Scan with camera',
+              style: TextStyle(color: colors.primary),
             ),
+          ),
+          body: state.status == ScannerStatus.initializing
+              ? Center(child: CircularProgressIndicator(color: colors.primary))
+              : state.status == ScannerStatus.error
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      state.errorMessage ?? 'Could not initialize scanner.',
+                      style: TextStyle(color: colors.textPrimary),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    PhotoBox(photoPath: state.photoPath),
+                    const SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      onPressed: state.isBusy
+                          ? null
+                          : () => vm.scan(ImageSource.camera),
+                      icon: state.isBusy
+                          ? SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: colors.onPrimary,
+                              ),
+                            )
+                          : const Icon(Icons.photo_camera, size: 24),
+                      label: Text(
+                        state.isBusy
+                            ? 'Working...'
+                            : (state.photoPath == null
+                                  ? 'Open camera'
+                                  : 'Scan again'),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.onPrimary,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: state.isBusy
+                          ? null
+                          : () => vm.scan(ImageSource.gallery),
+                      icon: const Icon(Icons.photo_library_outlined, size: 20),
+                      label: const Text('Choose from gallery'),
+                    ),
+                    const SizedBox(height: 16),
+                    ResultView(
+                      results: state.results,
+                      artifactLookup: vm.artifactById,
+                    ),
+                  ],
+                ),
+        );
+      },
     );
   }
 }

@@ -41,13 +41,15 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return TextFormField(
       onFieldSubmitted: widget.onSubmitted,
       onChanged: widget.onChange,
       autocorrect: true,
       enableSuggestions: true,
       controller: widget.controller,
-      cursorRadius: Radius.circular(16),
+      cursorRadius: const Radius.circular(16),
       keyboardType: widget.keyboardType,
       textInputAction: widget.textInputAction,
       obscureText: isShowPaasowrd,
@@ -55,16 +57,24 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
       autovalidateMode: AutovalidateMode.onUserInteraction,
       validator: widget.validator,
       maxLines: widget.maxLines,
-      style: Theme.of(context).textTheme.bodyLarge!
-          .copyWith(color: context.theme.colorScheme.onPrimaryContainer),
+      style: context.textTheme.bodyLarge?.copyWith(color: colors.textPrimary),
       decoration: InputDecoration(
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        filled: true,
-        fillColor: context.theme.colorScheme.primaryContainer,
-        hintText: widget.hintText,
-        hintStyle: TextStyle(
-          color: context.theme.colorScheme.onPrimaryContainer,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: colors.border),
         ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: colors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: colors.primary),
+        ),
+        filled: true,
+        fillColor: colors.surfaceCard,
+        hintText: widget.hintText,
+        hintStyle: TextStyle(color: colors.textMuted),
         labelText: widget.lableText,
         prefixIcon: widget.prefixIcon,
         suffixIcon: !widget.isPassword
@@ -79,7 +89,7 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
                   isShowPaasowrd
                       ? IconsaxPlusLinear.eye_slash
                       : IconsaxPlusLinear.eye,
-                  color: context.theme.colorScheme.secondary,
+                  color: colors.secondary,
                 ),
               ),
       ),

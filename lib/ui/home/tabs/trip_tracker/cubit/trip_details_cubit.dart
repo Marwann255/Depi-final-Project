@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:pharoh_lense/ui/home/tabs/trip_tracker/cubit/trip_details_state.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/model/trip_model.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/model/trip_place_model.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/repository/trip_repository.dart';
+import 'package:pharoh_lense/ui/home/tabs/trip_tracker/cubit/trip_details_state.dart';
 
 class TripDetailsCubit extends Cubit<TripDetailsState> {
   TripDetailsCubit(this._repository, TripModel trip)

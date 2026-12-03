@@ -2,14 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:pharoh_lense/core/router/route_name.dart';
 import 'package:pharoh_lense/core/service/artifact_repository.dart';
 import 'package:pharoh_lense/core/service/recognizer.dart';
+import 'package:pharoh_lense/core/utils/buildcontext_extensions.dart';
 
 class ResultView extends StatelessWidget {
-  final List<RecMatch> results;
-  const ResultView({super.key, required this.results});
+  const ResultView({
+    super.key,
+    required this.results,
+    this.artifactLookup = ArtifactRepository.byId,
+  });
 
-  static const double kHigh = 0.80; // placeholder, calibrate
-  static const double kLow = 0.55; // placeholder, calibrate
-  static const double kMargin = 0.05; // placeholder, calibrate
+  final List<RecMatch> results;
+  final Map<String, dynamic>? Function(int id) artifactLookup;
+
+  static const double kHigh = 0.80;
+  static const double kLow = 0.55;
+  static const double kMargin = 0.05;
 
   String get _confidenceLabel {
     final top = results.first;
@@ -23,13 +30,14 @@ class ResultView extends StatelessWidget {
   Widget build(BuildContext context) {
     if (results.isEmpty) return const SizedBox.shrink();
     final top = results.first;
-    final a = ArtifactRepository.byId(top.id);
-    if (a == null) return const SizedBox.shrink();
-    final d = SheetData.fromArtifact(a, top.score);
+    final artifact = artifactLookup(top.id);
+    if (artifact == null) return const SizedBox.shrink();
+    final data = SheetData.fromArtifact(artifact, top.score);
     final weak = _confidenceLabel.startsWith('Weak');
+    final colors = context.colors;
 
     return Card(
-      color: Color(0xff282420),
+      color: colors.surfaceCard,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -37,9 +45,9 @@ class ResultView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              d.title,
-              style: const TextStyle(
-                color: Color(0xffd4af37),
+              data.title,
+              style: TextStyle(
+                color: colors.primary,
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
@@ -48,11 +56,11 @@ class ResultView extends StatelessWidget {
             Text(
               _confidenceLabel,
               style: TextStyle(
-                color: weak ? Colors.orangeAccent : Colors.white70,
+                color: weak ? colors.warning : colors.textSecondary,
                 fontSize: 13,
               ),
             ),
-            for (final e in d.cards.entries)
+            for (final entry in data.cards.entries)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
@@ -61,18 +69,15 @@ class ResultView extends StatelessWidget {
                     SizedBox(
                       width: 90,
                       child: Text(
-                        e.key,
-                        style: const TextStyle(
-                          color: Color(0xffd4af37),
-                          fontSize: 13,
-                        ),
+                        entry.key,
+                        style: TextStyle(color: colors.primary, fontSize: 13),
                       ),
                     ),
                     Expanded(
                       child: Text(
-                        e.value,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        entry.value,
+                        style: TextStyle(
+                          color: colors.textPrimary,
                           fontSize: 13,
                         ),
                       ),
@@ -80,17 +85,16 @@ class ResultView extends StatelessWidget {
                   ],
                 ),
               ),
-            // SizedBox(height: 8, width: 8, child: Placeholder()),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => Navigator.pushNamed(
                 context,
-                RouteName.info,
+                RouteName.chatbot,
                 arguments: {'id': top.id, 'score': top.score},
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Color(0xffd4af37),
-                foregroundColor: Colors.black,
+                backgroundColor: colors.primary,
+                foregroundColor: colors.onPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
               child: Row(
@@ -100,10 +104,10 @@ class ResultView extends StatelessWidget {
                     'assets/icons/Botx3.png',
                     width: 24,
                     height: 24,
-                    color: Colors.black,
+                    color: colors.onPrimary,
                   ),
                   const SizedBox(width: 8),
-                  Text('View artifact information'),
+                  const Text('Chat with AI assistant'),
                 ],
               ),
             ),

@@ -15,6 +15,8 @@ class CustomTripButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -28,23 +30,20 @@ class CustomTripButton extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.bottomLeft,
               end: Alignment.topRight,
-              colors: [
-                context.theme.colorScheme.secondary,
-                context.theme.colorScheme.primary,
-              ],
+              colors: [colors.goldGradientStart, colors.goldGradientEnd],
             ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                Icon(icon, color: Colors.black, size: 22),
+                Icon(icon, color: colors.onPrimary, size: 22),
                 const SizedBox(width: 8),
               ],
               Text(
                 text,
                 style: TextStyle(
-                  color: Colors.black,
+                  color: colors.onPrimary,
                   fontSize: 18,
                   fontWeight: FontWeight.w500,
                 ),

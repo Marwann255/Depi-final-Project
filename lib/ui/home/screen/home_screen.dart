@@ -1,23 +1,44 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pharoh_lense/core/router/route_name.dart';
-import 'package:pharoh_lense/core/theme/app_colors.dart';
+import 'package:pharoh_lense/core/utils/buildcontext_extensions.dart';
 import 'package:pharoh_lense/core/widgets/bottom_nav_bar.dart';
-import 'package:pharoh_lense/ui/home/tabs/settings/screen/settings_screen.dart';
+import 'package:pharoh_lense/ui/home/tabs/dashboard/screens/dashboard_screen.dart';
 import 'package:pharoh_lense/ui/home/tabs/profile/screen/profile_screen.dart';
+import 'package:pharoh_lense/ui/home/tabs/settings/screen/settings_screen.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/screen/trip_tracking_screen.dart';
+import 'package:pharoh_lense/ui/home/cubit/home_state.dart';
+import 'package:pharoh_lense/ui/home/cubit/home_cubit.dart';
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key, this.viewModel, this.tabs});
+
+  final HomeCubit? viewModel;
+  final List<Widget>? tabs;
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  Widget build(BuildContext context) {
+    if (viewModel != null) {
+      return BlocProvider<HomeCubit>.value(
+        value: viewModel!,
+        child: _HomeView(tabs: tabs),
+      );
+    }
+
+    return BlocProvider<HomeCubit>(
+      create: (_) => HomeCubit(),
+      child: _HomeView(tabs: tabs),
+    );
+  }
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  int _bottomNavIndex = 0;
+class _HomeView extends StatelessWidget {
+  const _HomeView({this.tabs});
 
-  static const List<Widget> _screens = [
-    _PlaceholderTab(title: 'Home Screen'),
+  final List<Widget>? tabs;
+
+  static const List<Widget> _defaultTabs = [
+    DashboardScreen(),
     TripTrackingScreen(),
     ProfileScreen(),
     SettingsScreen(),
@@ -25,39 +46,29 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.darkbackgroundColor,
-      body: IndexedStack(index: _bottomNavIndex, children: _screens),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => Navigator.pushNamed(context, RouteName.scanner),
-        backgroundColor: AppColors.darkprimaryColor,
-        child: const Icon(Icons.qr_code_scanner, color: Colors.black),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: _bottomNavIndex,
-        onTap: (index) => setState(() => _bottomNavIndex = index),
-      ),
-    );
-  }
-}
+    final colors = context.colors;
+    final screenList = tabs ?? _defaultTabs;
 
-class _PlaceholderTab extends StatelessWidget {
-  const _PlaceholderTab({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(
-        title,
-        style: const TextStyle(
-          color: AppColors.darkprimaryColor,
-          fontSize: 24,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+    return BlocBuilder<HomeCubit, HomeState>(
+      builder: (context, state) {
+        return Scaffold(
+          backgroundColor: colors.background,
+          body: IndexedStack(index: state.currentIndex, children: screenList),
+          floatingActionButton: FloatingActionButton(
+            onPressed: () => Navigator.pushNamed(context, RouteName.scanner),
+            backgroundColor: colors.primary,
+            foregroundColor: colors.onPrimary,
+            shape: const CircleBorder(),
+            child: const Icon(Icons.qr_code_scanner),
+          ),
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerDocked,
+          bottomNavigationBar: BottomNavBar(
+            currentIndex: state.currentIndex,
+            onTap: (index) => context.read<HomeCubit>().selectTab(index),
+          ),
+        );
+      },
     );
   }
 }

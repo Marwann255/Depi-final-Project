@@ -1,34 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pharoh_lense/core/utils/buildcontext_extensions.dart';
-import 'package:pharoh_lense/ui/home/tabs/trip_tracker/cubit/trips_cubit.dart';
-import 'package:pharoh_lense/ui/home/tabs/trip_tracker/cubit/trips_state.dart';
+import 'package:pharoh_lense/ui/auth/repository/auth_repository.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/model/trip_model.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/repository/trip_repository.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/screen/trip_details_screen.dart';
+import 'package:pharoh_lense/ui/home/tabs/trip_tracker/cubit/trips_state.dart';
+import 'package:pharoh_lense/ui/home/tabs/trip_tracker/cubit/trips_cubit.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/widget/create_trip_bottom_sheet.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/widget/custom_trip_button.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/widget/empty_state_widget.dart';
 import 'package:pharoh_lense/ui/home/tabs/trip_tracker/widget/trips_list.dart';
 
 class TripTrackingScreen extends StatelessWidget {
-  const TripTrackingScreen({super.key, this.repository, this.cubit});
+  const TripTrackingScreen({super.key, this.repository, this.viewModel});
 
   final TripRepository? repository;
-  final TripsCubit? cubit;
+  final TripsCubit? viewModel;
+
+  TripRepository _resolveRepository(BuildContext context) {
+    if (repository != null) return repository!;
+    try {
+      return context.read<TripRepository>();
+    } catch (_) {
+      AuthRepository authRepo;
+      try {
+        authRepo = context.read<AuthRepository>();
+      } catch (_) {
+        authRepo = FirebaseAuthRepository();
+      }
+      return FirestoreTripRepository(authRepository: authRepo);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final repo = repository ?? FirestoreTripRepository();
+    final repo = _resolveRepository(context);
 
-    if (cubit != null) {
-      return BlocProvider.value(
-        value: cubit!,
+    if (viewModel != null) {
+      return BlocProvider<TripsCubit>.value(
+        value: viewModel!,
         child: _TripTrackingView(repository: repo),
       );
     }
 
-    return BlocProvider(
+    return BlocProvider<TripsCubit>(
       create: (_) => TripsCubit(repo)..watchTrips(),
       child: _TripTrackingView(repository: repo),
     );
@@ -60,14 +76,14 @@ class _TripTrackingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // final context.theme.colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Scaffold(
-      backgroundColor: context.theme.colorScheme.surface,
+      backgroundColor: colors.background,
       appBar: AppBar(
         title: const Text('Trip Tracker'),
-        backgroundColor: context.theme.colorScheme.surface,
-        foregroundColor: context.theme.colorScheme.onSurface,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.textPrimary,
         elevation: 0,
       ),
       body: SafeArea(
@@ -87,9 +103,7 @@ class _TripTrackingView extends StatelessWidget {
             if (state.status == TripsStatus.initial ||
                 (state.status == TripsStatus.loading && state.trips.isEmpty)) {
               return Center(
-                child: CircularProgressIndicator(
-                  color: context.theme.colorScheme.primary,
-                ),
+                child: CircularProgressIndicator(color: colors.primary),
               );
             }
 
@@ -100,16 +114,12 @@ class _TripTrackingView extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.cloud_off,
-                        size: 64,
-                        color: context.theme.colorScheme.primary,
-                      ),
+                      Icon(Icons.cloud_off, size: 64, color: colors.primary),
                       const SizedBox(height: 16),
                       Text(
                         state.errorMessage ?? 'Could not load trips.',
                         style: TextStyle(
-                          color: context.theme.colorScheme.onSurface,
+                          color: colors.textPrimary,
                           fontSize: 16,
                         ),
                         textAlign: TextAlign.center,
@@ -118,7 +128,8 @@ class _TripTrackingView extends StatelessWidget {
                       CustomTripButton(
                         text: 'Retry',
                         icon: Icons.refresh,
-                        onTap: () => context.read<TripsCubit>().watchTrips(),
+                        onTap: () =>
+                            context.read<TripsCubit>().watchTrips(),
                       ),
                     ],
                   ),

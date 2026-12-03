@@ -11,10 +11,12 @@ class SettingsSectionCard extends StatelessWidget {
   });
 
   final SettingSectionModel section;
-  final Function onActionTap;
+  final ValueChanged<SettingActionModel> onActionTap;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -22,13 +24,13 @@ class SettingsSectionCard extends StatelessWidget {
           padding: const EdgeInsets.only(left: 4, bottom: 10),
           child: Text(
             section.title,
-            style: context.texttheme.titleSmall?.copyWith(
-              color: context.theme.colorScheme.onSurface,
+            style: context.textTheme.titleSmall?.copyWith(
+              color: colors.textPrimary,
             ),
           ),
         ),
         Card(
-          color: context.theme.colorScheme.primaryContainer,
+          color: colors.surfaceCard,
           margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -45,9 +47,7 @@ class SettingsSectionCard extends StatelessWidget {
                     height: 1,
                     indent: 68,
                     endIndent: 16,
-                    color: context.theme.colorScheme.onSurface.withValues(
-                      alpha: 0.08,
-                    ),
+                    color: colors.divider,
                   ),
               ],
             ],

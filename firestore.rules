@@ -1,0 +1,274 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Collection: users
+    // Document ID: {userId} (must match authenticated request.auth.uid)
+    // Fields:
+    //   - uid: string (required, immutable, must equal userId)
+    //   - name: string (required, trimmed length >= 1, length <= 100)
+    //   - email: string (required, length <= 254; may hold 'Anonymous Explorer' / 'No email linked')
+    //   - photoUrl: string or null (optional/nullable, length <= 1024 if string)
+    //   - bio: string (required, length <= 500)
+    //   - favoriteEra: string (required, length <= 100)
+    //   - isGuest: bool (required)
+    //   - authProvider: string (required, trimmed length >= 1, length <= 64)
+    //   - artifactsScanned: int (required, >= 0; supports FieldValue.increment(1))
+    //   - tripsCount: int (required, >= 0)
+    //   - placesVisited: int (required, >= 0)
+    //   - themePreference: string (required, 'dark' or 'light')
+    //   - createdAt: timestamp (required, immutable, == request.time on create)
+    //   - updatedAt: timestamp (required, == request.time on create and update)
+    //   - lastLoginAt: timestamp (required, == request.time on create, unchanged or == request.time on update)
+    //
+    // Subcollection: users/{userId}/trips
+    // Document ID: {tripId}
+    // Fields:
+    //   - name: string (required, trimmed length >= 1, length <= 120)
+    //   - createdAt: timestamp (required, immutable, == request.time on create)
+    //   - totalPlaces: int (required, >= 0, == 0 on create)
+    //   - visitedPlaces: int (required, >= 0, <= totalPlaces, == 0 on create)
+    //
+    // Subcollection: users/{userId}/trips/{tripId}/places
+    // Document ID: {placeId}
+    // Fields:
+    //   - name: string (required, trimmed length >= 1, length <= 120)
+    //   - visited: bool (required)
+    //   - createdAt: timestamp (required, immutable, == request.time on create)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the target userId path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify UID matches the authenticated user on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure UID field is not modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required fields exist on the resulting document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate string length (raw bounds)
+    function isValidString(value, minLen, maxLen) {
+      return value is string &&
+             value.size() >= minLen &&
+             value.size() <= maxLen;
+    }
+
+    // Validate non-empty trimmed string within max length
+    function isValidTrimmedNonEmptyString(value, maxLen) {
+      return value is string &&
+             value.trim().size() >= 1 &&
+             value.size() <= maxLen;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data, userId) {
+      let allowedFields = [
+        'uid',
+        'name',
+        'email',
+        'photoUrl',
+        'bio',
+        'favoriteEra',
+        'isGuest',
+        'authProvider',
+        'artifactsScanned',
+        'tripsCount',
+        'placesVisited',
+        'themePreference',
+        'createdAt',
+        'updatedAt',
+        'lastLoginAt'
+      ];
+      let requiredFields = [
+        'uid',
+        'name',
+        'email',
+        'bio',
+        'favoriteEra',
+        'isGuest',
+        'authProvider',
+        'artifactsScanned',
+        'tripsCount',
+        'placesVisited',
+        'themePreference',
+        'createdAt',
+        'updatedAt',
+        'lastLoginAt'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(requiredFields) &&
+             data.uid is string &&
+             data.uid == userId &&
+             isValidTrimmedNonEmptyString(data.name, 100) &&
+             isValidString(data.email, 0, 254) &&
+             (!('photoUrl' in data) ||
+              data.photoUrl == null ||
+              isValidString(data.photoUrl, 0, 1024)) &&
+             isValidString(data.bio, 0, 500) &&
+             isValidString(data.favoriteEra, 0, 100) &&
+             data.isGuest is bool &&
+             isValidTrimmedNonEmptyString(data.authProvider, 64) &&
+             data.artifactsScanned is int &&
+             data.artifactsScanned >= 0 &&
+             data.tripsCount is int &&
+             data.tripsCount >= 0 &&
+             data.placesVisited is int &&
+             data.placesVisited >= 0 &&
+             data.themePreference is string &&
+             data.themePreference in ['dark', 'light'] &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.lastLoginAt is timestamp;
+    }
+
+    function isValidTrip(data) {
+      let allowedAndRequired = [
+        'name',
+        'createdAt',
+        'totalPlaces',
+        'visitedPlaces'
+      ];
+
+      return hasOnlyAllowedFields(allowedAndRequired) &&
+             hasRequiredFields(allowedAndRequired) &&
+             isValidTrimmedNonEmptyString(data.name, 120) &&
+             data.createdAt is timestamp &&
+             data.totalPlaces is int &&
+             data.totalPlaces >= 0 &&
+             data.visitedPlaces is int &&
+             data.visitedPlaces >= 0 &&
+             data.visitedPlaces <= data.totalPlaces;
+    }
+
+    function isValidPlace(data) {
+      let allowedAndRequired = [
+        'name',
+        'visited',
+        'createdAt'
+      ];
+
+      return hasOnlyAllowedFields(allowedAndRequired) &&
+             hasRequiredFields(allowedAndRequired) &&
+             isValidTrimmedNonEmptyString(data.name, 120) &&
+             data.visited is bool &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Strictly owner-only read (protects PII such as email and preferences)
+      allow read: if isOwner(userId);
+
+      // Owner-only create with strict schema, server timestamps, and UID enforcement
+      allow create: if isOwner(userId) &&
+                       uidUnchanged() &&
+                       isValidUser(request.resource.data, userId) &&
+                       request.resource.data.createdAt == request.time &&
+                       request.resource.data.updatedAt == request.time &&
+                       request.resource.data.lastLoginAt == request.time;
+
+      // Owner-only update (supports partial SetOptions(merge: true) & FieldValue.increment(1))
+      allow update: if isOwner(userId) &&
+                       uidNotModified() &&
+                       areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+                       isValidUser(request.resource.data, userId) &&
+                       request.resource.data.updatedAt == request.time &&
+                       (request.resource.data.lastLoginAt == resource.data.lastLoginAt ||
+                        request.resource.data.lastLoginAt == request.time);
+
+      // Owner-only delete
+      allow delete: if isOwner(userId);
+
+      match /trips/{tripId} {
+        // Owner-only read/list (supports orderBy('createdAt', descending: true))
+        allow read: if isOwner(userId);
+
+        // Owner-only create with initial zero counters and server timestamp
+        allow create: if isOwner(userId) &&
+                         isValidTrip(request.resource.data) &&
+                         request.resource.data.createdAt == request.time &&
+                         request.resource.data.totalPlaces == 0 &&
+                         request.resource.data.visitedPlaces == 0;
+
+        // Owner-only update (transactional counter updates on add/toggle/delete place)
+        allow update: if isOwner(userId) &&
+                         areImmutableFieldsUnchanged(['createdAt']) &&
+                         isValidTrip(request.resource.data);
+
+        // Owner-only delete
+        allow delete: if isOwner(userId);
+
+        match /places/{placeId} {
+          // Owner-only read/list (supports orderBy('createdAt', descending: false))
+          allow read: if isOwner(userId);
+
+          // Owner-only create; parent trip must exist to prevent orphaned places
+          allow create: if isOwner(userId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/trips/$(tripId)) &&
+                           isValidPlace(request.resource.data) &&
+                           request.resource.data.createdAt == request.time;
+
+          // Owner-only update (toggling visited status)
+          allow update: if isOwner(userId) &&
+                           areImmutableFieldsUnchanged(['createdAt']) &&
+                           isValidPlace(request.resource.data);
+
+          // Owner-only delete
+          allow delete: if isOwner(userId);
+        }
+      }
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

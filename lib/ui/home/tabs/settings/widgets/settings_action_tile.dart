@@ -14,12 +14,9 @@ class SettingActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accentColor = action.isDestructive
-        ? context.theme.colorScheme.error
-        : context.theme.colorScheme.primary;
-    final titleColor = action.isDestructive
-        ? context.theme.colorScheme.error
-        : context.theme.colorScheme.onSurface;
+    final colors = context.colors;
+    final accentColor = action.isDestructive ? colors.error : colors.primary;
+    final titleColor = action.isDestructive ? colors.error : colors.textPrimary;
 
     return ListTile(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -35,7 +32,7 @@ class SettingActionTile extends StatelessWidget {
       ),
       title: Text(
         action.title,
-        style: context.texttheme.bodyLarge?.copyWith(
+        style: context.textTheme.bodyLarge?.copyWith(
           color: titleColor,
           fontWeight: FontWeight.w500,
         ),
@@ -43,10 +40,8 @@ class SettingActionTile extends StatelessWidget {
       subtitle: action.subtitle != null
           ? Text(
               action.subtitle!,
-              style: context.texttheme.bodySmall?.copyWith(
-                color: context.theme.colorScheme.onSurface.withValues(
-                  alpha: 0.65,
-                ),
+              style: context.textTheme.bodySmall?.copyWith(
+                color: colors.textSecondary,
               ),
             )
           : null,
