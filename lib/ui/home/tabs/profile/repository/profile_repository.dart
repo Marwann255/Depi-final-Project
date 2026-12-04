@@ -23,8 +23,8 @@ class FirestoreProfileRepository implements ProfileRepository {
   FirestoreProfileRepository({
     required AuthRepository authRepository,
     FirebaseFirestore? firestore,
-  })  : _authRepository = authRepository,
-        _firestore = firestore;
+  }) : _authRepository = authRepository,
+       _firestore = firestore;
 
   final AuthRepository _authRepository;
   final FirebaseFirestore? _firestore;
@@ -54,27 +54,22 @@ class FirestoreProfileRepository implements ProfileRepository {
     StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? tripsSub;
 
     UserProfileModel baseProfile = UserProfileModel.fromAuthUser(authUser);
-    var tripsCount = 0;
-    var placesVisited = 0;
 
     void emitMerged() {
       if (!controller.isClosed) {
-        controller.add(
-          baseProfile.copyWith(
-            tripsCount: tripsCount,
-            placesVisited: placesVisited,
-          ),
-        );
+        controller.add(baseProfile.copyWith());
       }
     }
 
-    syncProfileFromAuth(authUser).then((synced) {
-      baseProfile = synced;
-      emitMerged();
-    }).catchError((Object e) {
-      debugPrint('Profile initial sync error: $e');
-      emitMerged();
-    });
+    syncProfileFromAuth(authUser)
+        .then((synced) {
+          baseProfile = synced;
+          emitMerged();
+        })
+        .catchError((Object e) {
+          debugPrint('Profile initial sync error: $e');
+          emitMerged();
+        });
 
     userSub = _userDoc(authUser.uid).snapshots().listen(
       (doc) {
@@ -91,11 +86,6 @@ class FirestoreProfileRepository implements ProfileRepository {
 
     tripsSub = _userTrips(authUser.uid).snapshots().listen(
       (snapshot) {
-        tripsCount = snapshot.docs.length;
-        placesVisited = snapshot.docs.fold<int>(0, (total, doc) {
-          final rawVisited = (doc.data()['visitedPlaces'] as num?)?.toInt() ?? 0;
-          return total + (rawVisited < 0 ? 0 : rawVisited);
-        });
         emitMerged();
       },
       onError: (Object error) {
@@ -121,15 +111,7 @@ class FirestoreProfileRepository implements ProfileRepository {
 
     final profile = await syncProfileFromAuth(authUser);
     try {
-      final tripsSnap = await _userTrips(authUser.uid).get();
-      final placesVisited = tripsSnap.docs.fold<int>(0, (total, doc) {
-        final rawVisited = (doc.data()['visitedPlaces'] as num?)?.toInt() ?? 0;
-        return total + (rawVisited < 0 ? 0 : rawVisited);
-      });
-      return profile.copyWith(
-        tripsCount: tripsSnap.docs.length,
-        placesVisited: placesVisited,
-      );
+      return profile.copyWith();
     } catch (_) {
       return profile;
     }
@@ -155,10 +137,10 @@ class FirestoreProfileRepository implements ProfileRepository {
 
     final existing = UserProfileModel.fromFirestore(snapshot, authUser: user);
     final updates = <String, dynamic>{
-      'lastLoginAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
+      // 'lastLoginAt': FieldValue.serverTimestamp(),
+      // 'updatedAt': FieldValue.serverTimestamp(),
       'isGuest': user.isAnonymous,
-      'authProvider': user.providerId,
+      // 'authProvider': user.providerId,
     };
 
     if ((user.email?.trim().isNotEmpty ?? false) &&
@@ -195,12 +177,7 @@ class FirestoreProfileRepository implements ProfileRepository {
 
     final authUser = _authRepository.currentUser;
     if (authUser == null) {
-      return UserProfileModel.guest().copyWith(
-        name: trimmedName,
-        bio: bio?.trim(),
-        favoriteEra: favoriteEra?.trim(),
-        themePreference: themePreference,
-      );
+      return UserProfileModel.guest().copyWith(name: trimmedName);
     }
 
     final docRef = _userDoc(authUser.uid);
@@ -249,7 +226,7 @@ class FirestoreProfileRepository implements ProfileRepository {
 
 class LocalProfileRepository implements ProfileRepository {
   LocalProfileRepository({UserProfileModel? initialProfile})
-      : _profile = initialProfile ?? UserProfileModel.guest();
+    : _profile = initialProfile ?? UserProfileModel.guest();
 
   UserProfileModel _profile;
   final _controller = StreamController<UserProfileModel>.broadcast();
@@ -277,21 +254,14 @@ class LocalProfileRepository implements ProfileRepository {
     String? favoriteEra,
     String? themePreference,
   }) async {
-    _profile = _profile.copyWith(
-      name: name.trim(),
-      bio: bio?.trim() ?? _profile.bio,
-      favoriteEra: favoriteEra?.trim() ?? _profile.favoriteEra,
-      themePreference: themePreference ?? _profile.themePreference,
-    );
+    _profile = _profile.copyWith(name: name.trim());
     _controller.add(_profile);
     return _profile;
   }
 
   @override
   Future<void> incrementScannedArtifacts() async {
-    _profile = _profile.copyWith(
-      artifactsScanned: _profile.artifactsScanned + 1,
-    );
+    _profile = _profile.copyWith();
     _controller.add(_profile);
   }
 }

@@ -11,9 +11,9 @@ class ProfileCubit extends Cubit<ProfileState> {
   ProfileCubit({
     required ProfileRepository profileRepository,
     required AuthRepository authRepository,
-  })  : _profileRepository = profileRepository,
-        _authRepository = authRepository,
-        super(const ProfileState());
+  }) : _profileRepository = profileRepository,
+       _authRepository = authRepository,
+       super(const ProfileState());
 
   final ProfileRepository _profileRepository;
   final AuthRepository _authRepository;
@@ -75,44 +75,6 @@ class ProfileCubit extends Cubit<ProfileState> {
           errorMessage: 'Could not load profile.',
         ),
       );
-    }
-  }
-
-  Future<bool> updateProfile({
-    required String name,
-    String? bio,
-    String? favoriteEra,
-  }) async {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty || state.isSaving || isClosed) return false;
-
-    emit(state.copyWith(isSaving: true, clearActionMessage: true));
-    try {
-      final updated = await _profileRepository.updateProfile(
-        name: trimmed,
-        bio: bio,
-        favoriteEra: favoriteEra,
-      );
-      if (isClosed) return false;
-      emit(
-        state.copyWith(
-          status: ProfileStatus.loaded,
-          profile: updated,
-          isSaving: false,
-          actionMessage: 'Profile updated successfully.',
-        ),
-      );
-      return true;
-    } catch (e) {
-      debugPrint('Update profile error: $e');
-      if (isClosed) return false;
-      emit(
-        state.copyWith(
-          isSaving: false,
-          actionMessage: 'Could not update profile: $e',
-        ),
-      );
-      return false;
     }
   }
 
